@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CR КОНФЕРЕНЦИИ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        
+        body {
+            background: #000;
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* ПРОСТОЙ ИНТЕРФЕЙС */
+        .container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        /* КНОПКИ ВХОДА */
+        .join-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .join-box {
+            background: #111;
+            border: 2px solid #ff003c;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 400px;
+        }
+        
+        h1 {
+            color: #ff003c;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: #222;
+            border: 2px solid #333;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #ff003c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        /* КНОПКИ УПРАВЛЕНИЯ */
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: 2px solid #ff003c;
+            z-index: 100;
+        }
+        
+        .btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #222;
+            border: 2px solid #333;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        
+        .btn.active {
+            background: #ff003c;
+        }
+        
+        /* ВЕБ-ВЬЮ JITSI */
+        .jitsi-frame {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            border: none;
+            background: #000;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- ЭКРАН ВХОДА -->
+    <div id="joinScreen" class="join-screen">
+        <div class="join-box">
+            <h1>🔥 CR КОНФЕРЕНЦИИ</h1>
+            <input type="text" id="roomName" placeholder="Название комнаты" value="test123">
+            <input type="text" id="userName" placeholder="Ваше имя" value="Участник">
+            <button onclick="joinConference()">🚀 ВОЙТИ</button>
+        </div>
+    </div>
+    
+    <!-- КОНТЕЙНЕР ДЛЯ JITSI -->
+    <div id="callContainer" class="hidden">
+        <!-- JITSI ЧЕРЕЗ IFrame (РАБОТАЕТ В WebintoApp) -->
+        <iframe id="jitsiFrame" class="jitsi-frame"></iframe>
+        
+        <!-- НАШИ КНОПКИ -->
+        <div class="controls">
+            <button class="btn" id="micBtn" onclick="toggleMic()">🎤</button>
+            <button class="btn" id="camBtn" onclick="toggleCam()">📹</button>
+            <button class="btn" onclick="toggleFullscreen()">⛶</button>
+            <button class="btn" onclick="endCall()">📞</button>
+        </div>
+    </div>
+    
+    <script>
+        // ПЕРЕМЕННЫЕ
+        let currentRoom = '';
+        let currentUser = '';
+        let jitsiFrame = document.getElementById('jitsiFrame');
+        let micBtn = document.getElementById('micBtn');
+        let camBtn = document.getElementById('camBtn');
+        let isMicActive = true;
+        let isCamActive = true;
+        
+        // ВХОД В КОНФЕРЕНЦИЮ
+        function joinConference() {
+            const room = document.getElementById('roomName').value.trim();
+            const user = document.getElementById('userName').value.trim() || 'Участник';
+            
+            if (!room) {
+                alert('Введите название комнаты!');
+                return;
+            }
+            
+            currentRoom = room;
+            currentUser = user;
+            
+            // СОЗДАЕМ URL ДЛЯ JITSI (ПРОСТАЯ ССЫЛКА)
+            const jitsiUrl = `https://meet.opensuse.org/${currentRoom}#config.callDisplayName="${currentUser}"&userInfo.displayName="${currentUser}"`;
+            
+            // ЗАГРУЖАЕМ В IFRAME
+            jitsiFrame.src = jitsiUrl;
+            
+            // ПОКАЗЫВАЕМ КОНФЕРЕНЦИЮ
+            document.getElementById('joinScreen').classList.add('hidden');
+            document.getElementById('callContainer').classList.remove('hidden');
+        }
+        
+        // УПРАВЛЕНИЕ МИКРОФОНОМ (ПЫТАЕМСЯ ВЗАИМОДЕЙСТВОВАТЬ)
+        function toggleMic() {
+            isMicActive = !isMicActive;
+            micBtn.classList.toggle('active');
+            
+            try {
+                // Пытаемся отправить команду в iframe (может не работать)
+                jitsiFrame.contentWindow.postMessage({
+                    type: 'toggleAudio'
+                }, '*');
+            } catch(e) {
+                console.log('Не удалось управлять микрофоном');
+            }
+            
+            alert(isMicActive ? '🎤 Микрофон включен' : '🔇 Микрофон выключен');
+        }
+        
+        // УПРАВЛЕНИЕ КАМЕРОЙ
+        function toggleCam() {
+            isCamActive = !isCamActive;
+            camBtn.classList.toggle('active');
+            
+            try {
+                jitsiFrame.contentWindow.postMessage({
+                    type: 'toggleVideo'
+                }, '*');
+            } catch(e) {
+                console.log('Не удалось управлять камерой');
+            }
+            
+            alert(isCamActive ? '📹 Камера включена' : '📷 Камера выключена');
+        }
+        
+        // ПОЛНЫЙ ЭКРАН
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+        
+        // ЗАВЕРШИТЬ ЗВОНОК
+        function endCall() {
+            if (confirm('Завершить звонок?')) {
+                jitsiFrame.src = '';
+                document.getElementById('joinScreen').classList.remove('hidden');
+                document.getElementById('callContainer').classList.add('hidden');
+                micBtn.classList.remove('active');
+                camBtn.classList.remove('active');
+                isMicActive = true;
+                isCamActive = true;
+            }
+        }
+    </script>
+</body>
+</html>
